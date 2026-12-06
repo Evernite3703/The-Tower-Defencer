@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Tower Defencer — Ethan's Game Director Studio</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b31;
+      --card: #1a2440;
+      --border: #2c3a63;
+      --accent: #38bdf8;
+      --gold: #facc15;
+      --pink: #f472b6;
+      --green: #4ade80;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top, #172242 0%, var(--bg) 65%);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 64px;
+    }
+    .container { max-width: 920px; margin: 0 auto; }
+    header {
+      text-align: center;
+      padding: 28px 20px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 3px solid var(--accent);
+      border-radius: 18px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 2.1rem;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+    header p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+    .section {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .section h2 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      color: var(--accent);
+    }
+    .hint { margin: 0 0 14px; color: var(--muted); font-size: 0.92rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .choice {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s, background 0.12s;
+      user-select: none;
+    }
+    .choice:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .choice.selected {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.14);
+      box-shadow: 0 0 0 1px var(--gold) inset;
+    }
+    .choice strong { display: block; color: #fff; margin-bottom: 4px; font-size: 0.98rem; }
+    .choice span { font-size: 0.84rem; color: var(--muted); display: block; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chip {
+      background: var(--card);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .chip.selected {
+      border-color: var(--green);
+      background: rgba(74, 222, 128, 0.16);
+      color: #fff;
+      font-weight: bold;
+    }
+    .fields { display: grid; gap: 10px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], textarea {
+      width: 100%;
+      background: #0d1426;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 0.96rem;
+      font-family: inherit;
+    }
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .sketch-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    canvas#sketch {
+      background: #ffffff;
+      border: 3px solid var(--accent);
+      border-radius: 12px;
+      cursor: crosshair;
+      touch-action: none;
+      max-width: 100%;
+    }
+    .sketch-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .color-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 22px;
+    }
+    button.btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--gold); color: #0a0c14; }
+    .btn-secondary { background: var(--accent); color: #0a0c14; }
+    .btn-ghost { background: var(--card); color: var(--text); border: 2px solid var(--border); }
+    .toast {
+      text-align: center;
+      color: var(--green);
+      font-weight: bold;
+      margin-top: 10px;
+      min-height: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🏰 THE TOWER DEFENCER — DIRECTOR STUDIO</h1>
+      <p>Game #2 Blueprint for Ethan &amp; Dad! Click your favorites and fill in your wildest tower ideas.</p>
+    </header>
+
+    <div class="section">
+      <h2>1. Tower Defense Style</h2>
+      <p class="hint">How should the battlefield work? (Pick 1 or 2!)</p>
+      <div class="grid" data-group="tdStyle" data-multi="true">
+        <div class="choice" data-val="Path / Lane Defender (enemies walk a winding road while you build towers along the sides)">
+          <strong>🛣️ Winding Road Defender</strong>
+          <span>Like Bloons TD or Kingdom Rush — build towers along the enemy path!</span>
+        </div>
+        <div class="choice" data-val="Grid Lanes (place defenders in rows/columns like Plants vs. Zombies)">
+          <strong>🟩 Grid Lanes (PvZ Style)</strong>
+          <span>Enemies march down lanes; plant/place defenders in grid tiles!</span>
+        </div>
+        <div class="choice" data-val="Maze Builder (place walls &amp; towers anywhere to force enemies through your maze)">
+          <strong>🧱 Maze Builder</strong>
+          <span>Build walls + towers to design your own tricky obstacle maze!</span>
+        </div>
+        <div class="choice" data-val="Hero + Towers Hybrid (control a moving Hero who fights while placing Towers)">
+          <strong>⚡ Hero + Towers Hybrid</strong>
+          <span>Walk around with a Hero (like Laser Blaze) AND build/upgrade Towers!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>2. World / Theme &amp; The Core You're Protecting</h2>
+      <p class="hint">Where does the battle happen, and what are we defending?</p>
+      <div class="grid" data-group="theme" data-multi="true" style="margin-bottom: 14px;">
+        <div class="choice" data-val="Robots &amp; Cyber Lab">
+          <strong>🤖 Robots &amp; Cyber Lab</strong>
+          <span>Neon circuits, laser grids, and rogue machines.</span>
+        </div>
+        <div class="choice" data-val="Space &amp; Alien Invasion">
+          <strong>🚀 Space &amp; Alien Invasion</strong>
+          <span>Space stations, UFOs, and asteroid belts.</span>
+        </div>
+        <div class="choice" data-val="Minecraft / Blocky World">
+          <strong>⛏️ Blocky / Voxel World</strong>
+          <span>Creepers, blazes, TNT, and blocky fortresses.</span>
+        </div>
+        <div class="choice" data-val="Castles, Wizards &amp; Dragons">
+          <strong>🐉 Castles &amp; Dragons</strong>
+          <span>Magic towers, catapults, and fire-breathing dragons.</span>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <label for="baseCore">What are we protecting at the end of the path?</label>
+          <input type="text" id="baseCore" placeholder="e.g. Hyper Energy Core, Spaceship, Golden Pizza Vault..." />
+        </div>
+        <div>
+          <label for="mapTwist">Any cool map twist? (bridges, teleporters, lava?)</label>
+          <input type="text" id="mapTwist" placeholder="e.g. Teleporter portals, secret switch tiles, split paths..." />
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>3. Your Dream Towers!</h2>
+      <p class="hint">Click cool starter ideas and/or invent your own custom towers below!</p>
+      <div class="chips" data-group="towerPresets" data-multi="true">
+        <div class="chip" data-val="Laser Turret">🔫 Laser Turret</div>
+        <div class="chip" data-val="Freeze / Ice Tower">❄️ Freeze Tower</div>
+        <div class="chip" data-val="Mega Rocket Silo">🚀 Mega Rocket Silo</div>
+        <div class="chip" data-val="Tesla Chain Coil">⚡ Tesla Chain Coil</div>
+        <div class="chip" data-val="Flamethrower Tower">🔥 Flamethrower Tower</div>
+        <div class="chip" data-val="Gunner Barracks">🪖 Gunner Barracks</div>
+        <div class="chip" data-val="Seeker Nuke Launcher">☢️ Seeker Nuke Launcher</div>
+        <div class="chip" data-val="Coin Mine / Bank">🪙 Coin Generator</div>
+      </div>
+      <div class="two-col">
+        <div>
+          <label for="tower1">Custom Tower #1 (Name + What it shoots!)</label>
+          <input type="text" id="tower1" placeholder="e.g. Omni-Laser Tower — shoots 8 spinning lasers..." />
+        </div>
+        <div>
+          <label for="tower2">Custom Tower #2</label>
+          <input type="text" id="tower2" placeholder="e.g. Black Hole Tower — pulls enemies backward..." />
+        </div>
+        <div>
+          <label for="tower3">Custom Tower #3</label>
+          <input type="text" id="tower3" placeholder="e.g. Blaze Spawner Tower — spawns mini blazes..." />
+        </div>
+        <div>
+          <label for="tower4">Custom Tower #4 (or Support Hero!)</label>
+          <input type="text" id="tower4" placeholder="e.g. Shotgun Mech or Repair Drone..." />
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>4. Bad Guys &amp; Big Boss</h2>
+      <p class="hint">Who is marching toward your base?</p>
+      <div class="chips" data-group="enemyTraits" data-multi="true">
+        <div class="chip" data-val="Fast Swarm Bots">💨 Fast Swarmers</div>
+        <div class="chip" data-val="Heavy Armored Tanks">🛡️ Heavy Tanks</div>
+        <div class="chip" data-val="Flying Drones (skip walls)">🛸 Flying Drones</div>
+        <div class="chip" data-val="Shielded / Stealth Enemies">👻 Stealth / Shielded</div>
+        <div class="chip" data-val="Splitter Enemies (split when defeated)">🧬 Splitters</div>
+      </div>
+      <div class="fields">
+        <div class="two-col">
+          <div>
+            <label for="enemy1">Regular Enemy #1</label>
+            <input type="text" id="enemy1" placeholder="e.g. Cyber Scout, Alien Slime..." />
+          </div>
+          <div>
+            <label for="enemy2">Regular Enemy #2</label>
+            <input type="text" id="enemy2" placeholder="e.g. Hover UFO, Laser Drone..." />
+          </div>
+        </div>
+        <div>
+          <label for="bossIdea">BIG BOSS (Name + Special Boss Power!)</label>
+          <input type="text" id="bossIdea" placeholder="e.g. Giga Dreadnought — disables towers with EMP and summons tanks!" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>5. Upgrades, Tower Fusions &amp; Secret Easter Eggs</h2>
+      <p class="hint">Pick how towers power up + your secret ideas!</p>
+      <div class="grid" data-group="upgrades" data-multi="true" style="margin-bottom: 12px;">
+        <div class="choice" data-val="Fuse / Merge 2 nearby towers into a Super Tower">
+          <strong>🧬 Tower Fusion!</strong>
+          <span>Combine 2 different towers into a super-evolved mega tower!</span>
+        </div>
+        <div class="choice" data-val="Upgrade each tower Level 1 -> 2 -> 3 with branching paths">
+          <strong>⬆️ Branching Upgrades</strong>
+          <span>Choose Speed Path vs. Heavy Blast Path as you level up!</span>
+        </div>
+        <div class="choice" data-val="Hero / Commander Ultimate Abilities (airstrike, freeze wave, nuke)">
+          <strong>💥 Commander Ultimates</strong>
+          <span>Charge up giant screen-clearing powers with cooldowns!</span>
+        </div>
+        <div class="choice" data-val="Secret Towers &amp; Hidden Easter Egg Codes">
+          <strong>🥚 Secret Towers &amp; Codes</strong>
+          <span>Hidden tiles on the map &amp; secret codes for bonus towers!</span>
+        </div>
+      </div>
+      <label for="secretsNote">Secret Towers, Fusions, or Easter Eggs Ethan wants:</label>
+      <textarea id="secretsNote" rows="2" placeholder="e.g. Secret Omega Tower, Rainbow Laser Fusion, or hidden map switches..."></textarea>
+    </div>
+
+    <div class="section">
+      <h2>6. Players &amp; Art Style</h2>
+      <div class="grid" data-group="players" data-multi="false" style="margin-bottom: 14px;">
+        <div class="choice" data-val="1-Player Solo Commander">
+          <strong>🧑 1-Player Solo</strong>
+          <span>Build and command the defense solo!</span>
+        </div>
+        <div class="choice" data-val="2-Player Same-PC Co-Op (P1 Mouse/WASD + P2 Arrows/Hero)">
+          <strong>👨‍👦 2-Player Co-Op (Ethan + Dad)</strong>
+          <span>One builds towers while the other controls a Hero (or both build)!</span>
+        </div>
+      </div>
+      <div class="grid" data-group="artStyle" data-multi="false">
+        <div class="choice" data-val="Retro Pixel Art with Sketchy Outlines">
+          <strong>👾 Retro Pixel + Sketchy Outlines</strong>
+          <span>Crisp pixel sprites with dark ink outlines (like The Pit!).</span>
+        </div>
+        <div class="choice" data-val="Neon Cyber Vector Style">
+          <strong>✨ Neon Cyber Vector</strong>
+          <span>Glowing sci-fi turrets, laser beams, and dark grid maps.</span>
+        </div>
+        <div class="choice" data-val="Hand-Drawn Doodle Style">
+          <strong>✏️ Hand-Drawn Doodle</strong>
+          <span>Notebook paper &amp; marker-style towers and monsters!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>7. Optional Sketch Pad (Draw a Tower or Boss!)</h2>
+      <p class="hint">Sketch your favorite tower or boss idea here for Dad &amp; Antigravity to see.</p>
+      <div class="sketch-wrap">
+        <canvas id="sketch" width="560" height="240"></canvas>
+        <div class="sketch-tools">
+          <div class="color-dot" style="background:#0f172a" data-color="#0f172a"></div>
+          <div class="color-dot" style="background:#ef4444" data-color="#ef4444"></div>
+          <div class="color-dot" style="background:#f97316" data-color="#f97316"></div>
+          <div class="color-dot" style="background:#facc15" data-color="#facc15"></div>
+          <div class="color-dot" style="background:#22c55e" data-color="#22c55e"></div>
+          <div class="color-dot" style="background:#38bdf8" data-color="#38bdf8"></div>
+          <div class="color-dot" style="background:#a855f7" data-color="#a855f7"></div>
+          <button type="button" class="btn btn-ghost" id="clearSketch" style="padding:6px 14px; font-size:0.85rem;">Clear Sketch</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="copyBtn">📋 Copy Summary for Dad</button>
+      <button type="button" class="btn btn-secondary" id="downloadBtn">💾 Download Blueprint (.md)</button>
+      <button type="button" class="btn btn-ghost" id="resetBtn">🔄 Reset</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'the-tower-defencer-studio-v1';
+    const textIds = ['baseCore', 'mapTwist', 'tower1', 'tower2', 'tower3', 'tower4', 'enemy1', 'enemy2', 'bossIdea', 'secretsNote'];
+
+    function getSelections() {
+      const data = { groups: {}, texts: {} };
+      document.querySelectorAll('[data-group]').forEach(group => {
+        const key = group.dataset.group;
+        data.groups[key] = Array.from(group.querySelectorAll('.selected')).map(el => el.dataset.val);
+      });
+      textIds.forEach(id => {
+        data.texts[id] = document.getElementById(id).value.trim();
+      });
+      return data;
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(getSelections()));
+    }
+
+    function load() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        if (data.groups) {
+          Object.entries(data.groups).forEach(([key, vals]) => {
+            const group = document.querySelector(`[data-group="${key}"]`);
+            if (!group) return;
+            group.querySelectorAll('.choice, .chip').forEach(el => {
+              el.classList.toggle('selected', vals.includes(el.dataset.val));
+            });
+          });
+        }
+        if (data.texts) {
+          textIds.forEach(id => {
+            if (data.texts[id] !== undefined) document.getElementById(id).value = data.texts[id];
+          });
+        }
+      } catch {}
+    }
+
+    document.querySelectorAll('[data-group]').forEach(group => {
+      const multi = group.dataset.multi === 'true';
+      group.querySelectorAll('.choice, .chip').forEach(item => {
+        item.addEventListener('click', () => {
+          if (!multi) {
+            group.querySelectorAll('.choice, .chip').forEach(el => el.classList.remove('selected'));
+            item.classList.add('selected');
+          } else {
+            item.classList.toggle('selected');
+          }
+          save();
+        });
+      });
+    });
+
+    textIds.forEach(id => {
+      document.getElementById(id).addEventListener('input', save);
+    });
+
+    function buildMarkdown() {
+      const { groups, texts } = getSelections();
+      const listOrNone = (arr) => (arr && arr.length ? arr.map(v => `- ${v}`).join('\n') : '- _Not picked yet_');
+      const valOrBlank = (v) => v || '_Not filled yet_';
+
+      return `# Ethan's Game Director Blueprint — The Tower Defencer
+
+## 1. Tower Defense Style
+${listOrNone(groups.tdStyle)}
+
+## 2. World / Theme & Base Core
+${listOrNone(groups.theme)}
+- **Core / Base Protected:** ${valOrBlank(texts.baseCore)}
+- **Map Twist:** ${valOrBlank(texts.mapTwist)}
+
+## 3. Towers
+- **Starter Picks:** ${groups.towerPresets?.length ? groups.towerPresets.join(', ') : '_None_'}
+- **Custom Tower #1:** ${valOrBlank(texts.tower1)}
+- **Custom Tower #2:** ${valOrBlank(texts.tower2)}
+- **Custom Tower #3:** ${valOrBlank(texts.tower3)}
+- **Custom Tower #4:** ${valOrBlank(texts.tower4)}
+
+## 4. Bad Guys & Big Boss
+- **Enemy Traits:** ${groups.enemyTraits?.length ? groups.enemyTraits.join(', ') : '_None_'}
+- **Regular Enemy #1:** ${valOrBlank(texts.enemy1)}
+- **Regular Enemy #2:** ${valOrBlank(texts.enemy2)}
+- **Big Boss:** ${valOrBlank(texts.bossIdea)}
+
+## 5. Upgrades, Fusions & Secrets
+${listOrNone(groups.upgrades)}
+- **Secret / Easter Egg Ideas:** ${valOrBlank(texts.secretsNote)}
+
+## 6. Players & Art Style
+- **Players:** ${groups.players?.[0] || '_Not picked yet_'}
+- **Art Style:** ${groups.artStyle?.[0] || '_Not picked yet_'}
+`;
+    }
+
+    const toast = document.getElementById('toast');
+    function showToast(msg) {
+      toast.textContent = msg;
+      setTimeout(() => { if (toast.textContent === msg) toast.textContent = ''; }, 3000);
+    }
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      const md = buildMarkdown();
+      await navigator.clipboard.writeText(md);
+      showToast('Copied Blueprint to clipboard! Paste it in Antigravity chat.');
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const blob = new Blob([buildMarkdown()], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'the-tower-defencer-blueprint.md';
+      a.click();
+      showToast('Downloaded the-tower-defencer-blueprint.md!');
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      document.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+      textIds.forEach(id => { document.getElementById(id).value = ''; });
+      showToast('Cleared all answers!');
+    });
+
+    // Sketch Pad
+    const canvas = document.getElementById('sketch');
+    const ctx = canvas.getContext('2d');
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 4;
+    let strokeColor = '#0f172a';
+    let drawing = false;
+
+    function pos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height
+      };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      drawing = true;
+      const p = pos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!drawing) return;
+      const p = pos(e);
+      ctx.strokeStyle = strokeColor;
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    window.addEventListener('pointerup', () => { drawing = false; });
+
+    document.querySelectorAll('.color-dot').forEach(dot => {
+      dot.addEventListener('click', () => { strokeColor = dot.dataset.color; });
+    });
+    document.getElementById('clearSketch').addEventListener('click', () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    });
+
+    load();
+  </script>
+</body>
+</html>
